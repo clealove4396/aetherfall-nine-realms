@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AETHERFALL — Nine Realms | 苍穹坠落：九域</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#070b1a;font-family:"Segoe UI",system-ui,-apple-system,"Microsoft YaHei",sans-serif;color:#fff;user-select:none}
+  #game{position:absolute;inset:0;display:block;cursor:crosshair}
+  .panel{background:linear-gradient(160deg,rgba(8,12,34,.88),rgba(20,10,44,.82));border:1px solid rgba(255,205,90,.55);border-radius:14px;box-shadow:0 8px 32px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(4px)}
+  /* ---------- top-left : title + vitals ---------- */
+  #vitals{position:absolute;top:14px;left:14px;padding:12px 16px 12px;min-width:300px;z-index:5}
+  #vitals h1{font-size:30px;letter-spacing:3px;line-height:1;background:linear-gradient(90deg,#ffe9a8,#ffb347 45%,#ff6ec7);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;font-weight:900}
+  #vitals .sub{font-size:12px;letter-spacing:4px;color:#9fd8ff;margin:3px 0 10px;font-weight:700}
+  .bar{height:14px;border-radius:7px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);overflow:hidden;margin:5px 0;position:relative}
+  .bar>i{display:block;height:100%;border-radius:7px;transition:width .18s}
+  #hpFill{background:linear-gradient(90deg,#ff416c,#ff7a59);width:100%}
+  #enFill{background:linear-gradient(90deg,#22d3ee,#818cf8);width:100%}
+  #xpFill{background:linear-gradient(90deg,#facc15,#fb923c);width:0%}
+  .bar span{position:absolute;inset:0;font-size:10px;font-weight:800;letter-spacing:1px;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 2px #000}
+  #stats{display:flex;gap:14px;font-size:13px;font-weight:800;margin-top:8px;color:#ffe9a8}
+  #stats b{color:#fff}
+  /* ---------- quest tracker ---------- */
+  #quest{position:absolute;top:212px;left:14px;width:300px;padding:12px 16px;z-index:5}
+  #quest .tag{font-size:11px;letter-spacing:3px;color:#ffd75e;font-weight:900}
+  #quest h2{font-size:19px;margin:3px 0 4px;color:#fff}
+  #quest p{font-size:13px;line-height:1.45;color:#cfe6ff}
+  #quest .prog{margin-top:7px;font-size:13px;font-weight:900;color:#7CFC9B}
+  #quest .dist{font-size:12px;color:#ffb3d9;font-weight:800;margin-top:2px}
+  /* ---------- minimap ---------- */
+  #mapWrap{position:absolute;top:14px;right:14px;padding:10px;z-index:5;text-align:center}
+  #minimap{display:block;border-radius:10px;border:1px solid rgba(255,255,255,.35)}
+  #clock{font-size:13px;font-weight:900;letter-spacing:1px;margin-top:7px;color:#ffe9a8}
+  #regionName{font-size:12px;color:#9fd8ff;font-weight:800;letter-spacing:1px}
+  /* ---------- compass ---------- */
+  #compass{position:absolute;top:14px;left:50%;transform:translateX(-50%);padding:7px 22px;font-size:15px;font-weight:900;letter-spacing:6px;z-index:5;color:#ffe9a8}
+  #compass b{color:#ff6ec7}
+  /* ---------- bottom bar ---------- */
+  #controls{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);padding:9px 20px;font-size:13px;font-weight:700;color:#dbeafe;z-index:5;white-space:nowrap}
+  #controls b{color:#ffd75e;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-bottom-width:2px;border-radius:5px;padding:1px 7px;margin:0 2px}
+  #buttons{position:absolute;bottom:14px;right:14px;display:flex;gap:8px;z-index:6}
+  #buttons button{background:linear-gradient(160deg,rgba(8,12,34,.9),rgba(40,16,70,.9));color:#ffe9a8;border:1px solid rgba(255,205,90,.6);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:900;cursor:pointer}
+  #buttons button:hover{background:rgba(90,50,140,.95);color:#fff}
+  /* ---------- toasts / dialogue / banner ---------- */
+  #toast{position:absolute;top:19%;left:50%;transform:translate(-50%,-50%);text-align:center;z-index:7;pointer-events:none;opacity:0;transition:opacity .4s}
+  #toast .big{font-size:54px;font-weight:900;letter-spacing:6px;color:#fff;text-shadow:0 0 26px rgba(255,180,60,.9),0 4px 0 rgba(0,0,0,.45)}
+  #toast .small{font-size:17px;font-weight:800;letter-spacing:5px;color:#ffe9a8;text-shadow:0 2px 8px #000}
+  #dialogue{position:absolute;bottom:74px;left:50%;transform:translateX(-50%);width:min(640px,92vw);padding:14px 20px;z-index:8;display:none}
+  #dialogue .who{font-size:12px;letter-spacing:3px;color:#ffd75e;font-weight:900}
+  #dialogue .line{font-size:17px;line-height:1.5;margin-top:4px}
+  #dialogue .hint{font-size:12px;color:#9fd8ff;margin-top:7px;font-weight:700}
+  #banner{position:absolute;top:64px;left:50%;transform:translateX(-50%);text-align:center;z-index:4;pointer-events:none;transition:opacity 1.2s}
+  #banner .t{font-size:15px;font-weight:900;letter-spacing:8px;color:rgba(255,233,168,.95);text-shadow:0 2px 12px #000}
+  #vignette{position:absolute;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at center,transparent 58%,rgba(2,4,16,.5) 100%)}
+  #hurt{position:absolute;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 55%,rgba(255,30,60,.55) 100%);opacity:0;transition:opacity .15s}
+  @media(max-width:900px){#quest{display:none}#vitals{min-width:230px}#vitals h1{font-size:22px}#controls{display:none}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="vignette"></div><div id="hurt"></div>
+
+<div id="vitals" class="panel">
+  <h1>AETHERFALL</h1>
+  <div class="sub">NINE REALMS · 苍穹坠落：九域</div>
+  <div class="bar"><i id="hpFill"></i><span id="hpText">HP 100 / 100</span></div>
+  <div class="bar"><i id="enFill"></i><span id="enText">STAMINA</span></div>
+  <div class="bar"><i id="xpFill"></i><span id="xpText">LEVEL 1</span></div>
+  <div id="stats"><span>◆ Shards <b id="stShards">0/150</b></span><span>⚔ Slain <b id="stSlain">0</b></span><span>★ Quests <b id="stQuests">0/13</b></span></div>
+</div>
+
+<div id="quest" class="panel">
+  <div class="tag">✦ MAIN QUEST — FOLLOW THE GOLDEN ROUTE</div>
+  <h2 id="qTitle">Awaken</h2>
+  <p id="qDesc">Speak with Elder Mira.</p>
+  <div class="prog" id="qProg"></div>
+  <div class="dist" id="qDist"></div>
+</div>
+
+<div id="compass" class="panel">W&nbsp;&nbsp;NW&nbsp;&nbsp;<b id="compDir">N</b>&nbsp;&nbsp;NE&nbsp;&nbsp;E</div>
+<div id="banner"><div class="t">9 REALMS · 27 LANDMARKS · 150 SHARDS · 1 SKY-SKIFF · 1 VOID TITAN</div></div>
+
+<div id="mapWrap" class="panel">
+  <canvas id="minimap" width="216" height="162"></canvas>
+  <div id="clock">☀ Day 1 · 09:00 · Clear</div>
+  <div id="regionName">Dawnspire Heartlands</div>
+</div>
+
+<div id="toast"><div class="small" id="toastSmall">ENTERING</div><div class="big" id="toastBig">DAWNSPIRE</div></div>
+
+<div id="dialogue" class="panel">
+  <div class="who" id="dlgWho">ELDER MIRA</div>
+  <div class="line" id="dlgLine">…</div>
+  <div class="hint">Press <b>E</b> / click to continue</div>
+</div>
+
+<div id="controls" class="panel"><b>WASD</b> move · <b>Shift</b> sprint · <b>Space</b> dash · <b>Click/F</b> attack · <b>E</b> talk / ride skiff · <b>M</b> world map · <b>Wheel</b> zoom · <b>P</b> pause</div>
+<div id="buttons">
+  <button id="btnSound">🔊 Sound</button>
+  <button id="btnSave">💾 Save</button>
+  <button id="btnNew">↺ New Game</button>
+</div>
+
+<script>
+"use strict";
+/*CORE_START*/
+/* ================= PURE CORE (no DOM — unit-testable) ================= */
+const WORLD = { w: 7200, h: 5400, cols: 3, rows: 3 };
+const RW = WORLD.w / WORLD.cols, RH = WORLD.h / WORLD.rows;
+
+function mulberry32(seed){ let a = seed >>> 0; return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const dist2 = (x1,y1,x2,y2)=>{ const dx=x2-x1, dy=y2-y1; return dx*dx+dy*dy; };
+
+/* 9 realms, row-major. ground/accent/decor drive the whole look of each zone. */
+const REGIONS = [
+  { name:"Frostfall Peaks",      cn:"霜落雪峰", ground:"#cfe6f7", ground2:"#a9cdea", accent:"#ffffff", decor:"pine",    weather:"snow"  },
+  { name:"Crystal Highlands",    cn:"水晶高地", ground:"#b9a7e8", ground2:"#9a83d8", accent:"#7ef0ff", decor:"crystal", weather:"clear" },
+  { name:"Obsidian Volcano",     cn:"黑曜火山", ground:"#3a2b33", ground2:"#241a20", accent:"#ff6a2a", decor:"rock",    weather:"ash"   },
+  { name:"Azure Coast",          cn:"蔚蓝海岸", ground:"#8fd8c9", ground2:"#63bfae", accent:"#1e7fd9", decor:"palm",    weather:"rain"  },
+  { name:"Dawnspire Heartlands", cn:"晨尖王庭", ground:"#79c25e", ground2:"#57a344", accent:"#ffd75e", decor:"tree",    weather:"clear" },
+  { name:"Ember Desert",         cn:"余烬沙漠", ground:"#f2c063", ground2:"#e0a44a", accent:"#c2541e", decor:"cactus",  weather:"sand"  },
+  { name:"Verdant Wilds",        cn:"翡翠荒野", ground:"#2f8f57", ground2:"#1f7040", accent:"#a7f36d", decor:"tree",    weather:"rain"  },
+  { name:"Golden Savanna",       cn:"黄金草原", ground:"#e3d06b", ground2:"#cdb54e", accent:"#8a6d1f", decor:"acacia",  weather:"clear" },
+  { name:"Violet Void",          cn:"紫虚之境", ground:"#3d2a63", ground2:"#2a1c47", accent:"#e06bff", decor:"crystal", weather:"storm" },
+];
+function regionAt(x,y){
+  const c = clamp(Math.floor(x / RW), 0, 2), r = clamp(Math.floor(y / RH), 0, 2);
+  return { index: r * 3 + c, col: c, row: r, def: REGIONS[r * 3 + c] };
+}
+
+/* 27 named landmarks — 3 per realm. kind drives the drawn structure. */
+const LANDMARK_DEFS = [
+  ["Frost Crown","tower"],["Frozen Observatory","dome"],["Glacier Gate","arch"],
+  ["Prism Spire","crystal"],["Singing Stones","stones"],["Skyfall Crater","crater"],
+  ["Magma Throne","throne"],["Ashen Forge","forge"],["Obsidian Gate","arch"],
+  ["Sunken Lighthouse","lighthouse"],["Coral Harbor","harbor"],["Tide Temple","temple"],
+  ["Dawnspire","tower"],["Heroes' Plaza","statue"],["Windmill Vale","mill"],
+  ["Ember Pyramid","pyramid"],["Oasis of Echoes","oasis"],["Dune Colossus","statue"],
+  ["Eldertree","eldertree"],["Firefly Hollow","hollow"],["Root Cathedral","temple"],
+  ["Sunmane Totem","totem"],["Mirage Wells","oasis"],["Thunder Mesa","mesa"],
+  ["Void Gate","portal"],["Starfall Monolith","monolith"],["Titan's Maw","maw"],
+];
+const LANDMARK_OFFSETS = [[0.5,0.42],[0.22,0.72],[0.8,0.7]];
+function buildLandmarks(){
+  return LANDMARK_DEFS.map((d,i)=>{
+    const region = Math.floor(i/3), slot = i%3;
+    const col = region%3, row = Math.floor(region/3), [fx,fy] = LANDMARK_OFFSETS[slot];
+    return { id:i, name:d[0], kind:d[1], region, primary: slot===0,
+             x: col*RW + fx*RW, y: row*RH + fy*RH };
+  });
+}
+const LANDMARKS = buildLandmarks();
+const landmarkByName = n => LANDMARKS.find(l=>l.name===n);
+
+/* 13-quest main chain. type: talk | reach | collect | defeat | boss */
+const QUESTS = [
+  { title:"Awaken at Dawnspire",   type:"talk",    npc:"Elder Mira",  at:"Dawnspire",          need:1, xp:20,
+    desc:"Speak with Elder Mira beneath the Dawnspire.", line:"The sky broke, child. Nine realms drift apart — and only a shard-bearer can stitch them back. Take the golden route. Ride, fight, gather." },
+  { title:"The Sunken Lighthouse", type:"reach",   at:"Sunken Lighthouse", need:1, xp:30,
+    desc:"Cross the Azure Coast and reach the Sunken Lighthouse." },
+  { title:"Shards of the Fallen Sky", type:"collect", at:"Coral Harbor", need:5, xp:40,
+    desc:"Gather 5 Aether Shards ◆ scattered across the realms." },
+  { title:"Slimefall in the Wilds", type:"defeat", at:"Eldertree", need:4, xp:50,
+    desc:"Defeat 4 creatures corrupting the Verdant Wilds." },
+  { title:"Pyramid of Embers",     type:"reach",   at:"Ember Pyramid", need:1, xp:60,
+    desc:"Ride your Sky-Skiff across the Ember Desert to the great Pyramid." },
+  { title:"The Dune Oracle",       type:"talk",    npc:"Kael the Dune Oracle", at:"Oasis of Echoes", need:1, xp:60,
+    desc:"Find Kael at the Oasis of Echoes and hear his prophecy.", line:"I saw you in the sand, shard-bearer — standing where the Violet Void tears the world. Gather more. Grow stronger. Then knock on the Void Gate." },
+  { title:"A Sky Full of Shards",  type:"collect", at:"Prism Spire", need:8, xp:80,
+    desc:"Gather 8 more Aether Shards ◆. Check the minimap stars." },
+  { title:"Wraiths of the Highlands", type:"defeat", at:"Prism Spire", need:6, xp:90,
+    desc:"Defeat 6 creatures. Crystal Highlands wraiths hit hard — dash with Space." },
+  { title:"Crown of Frost",        type:"reach",   at:"Frost Crown", need:1, xp:100,
+    desc:"Climb to the Frost Crown, highest tower of the north." },
+  { title:"The Star Oracle",       type:"talk",    npc:"Oracle Nyx", at:"Frozen Observatory", need:1, xp:100,
+    desc:"Consult Oracle Nyx at the Frozen Observatory.", line:"The Titan wakes at the Void Gate, little comet. Your shards sing in tune now. Go south-east. End the falling sky." },
+  { title:"Knock on the Void Gate", type:"reach",  at:"Void Gate", need:1, xp:120,
+    desc:"Enter the Violet Void and stand before the Void Gate." },
+  { title:"THE VOID TITAN",        type:"boss",    at:"Titan's Maw", need:1, xp:300,
+    desc:"Slay the Void Titan at Titan's Maw. Ram it with the skiff, dash its slams!" },
+  { title:"Stitch the Sky",        type:"reach",   at:"Dawnspire", need:1, xp:200,
+    desc:"Return to Dawnspire and raise the shards. Become the Ninth Dawn." },
+];
+function createQuestState(){ return { index:0, progress:0, completed:[] }; }
+/* Pure state machine: feed events {type, npc?}; returns what happened. */
+function advanceQuest(state, event){
+  const q = QUESTS[state.index];
+  if(!q) return { advanced:false, completedQuest:false, finished:true };
+  const matches = event.type === q.type && (q.type !== "talk" || event.npc === q.npc);
+  if(!matches) return { advanced:false, completedQuest:false, finished:false };
+  state.progress += 1;
+  if(state.progress >= q.need){
+    state.completed.push(q.title); state.index += 1; state.progress = 0;
+    return { advanced:true, completedQuest:true, quest:q, finished: state.index >= QUESTS.length };
+  }
+  return { advanced:true, completedQuest:false, quest:q, finished:false };
+}
+function questTarget(state){
+  const q = QUESTS[state.index]; if(!q) return null;
+  const lm = landmarkByName(q.at); return lm ? { x:lm.x, y:lm.y, name:lm.name, quest:q } : null;
+}
+
+/* Deterministic world generation: same seed -> same world, every load. */
+const SHARD_COUNT = 150, DECOR_COUNT = 2600, ENEMY_COUNT = 96;
+const ENEMY_KINDS = [
+  { kind:"Frost Wraith",  color:"#bfe9ff", hp:34, dmg:9,  speed:95,  r:20 },
+  { kind:"Crystal Golem", color:"#9a83ff", hp:60, dmg:13, speed:62,  r:26 },
+  { kind:"Magma Imp",     color:"#ff7a3c", hp:30, dmg:11, speed:115, r:18 },
+  { kind:"Tide Serpent",  color:"#2ec4b6", hp:36, dmg:9,  speed:105, r:20 },
+  { kind:"Thorn Slime",   color:"#7ed957", hp:26, dmg:7,  speed:85,  r:19 },
+  { kind:"Sand Scorpion", color:"#e8a13c", hp:38, dmg:12, speed:120, r:20 },
+  { kind:"Moss Brute",    color:"#3fae6a", hp:66, dmg:14, speed:66,  r:27 },
+  { kind:"Savanna Hyena", color:"#d9b44a", hp:32, dmg:10, speed:135, r:19 },
+  { kind:"Void Stalker",  color:"#c44dff", hp:52, dmg:15, speed:125, r:22 },
+];
+function generateWorld(seed){
+  const rng = mulberry32(seed);
+  const shards = [], decor = [], enemies = [];
+  for(let i=0;i<SHARD_COUNT;i++){
+    /* bias shards near landmarks & roads so exploring is rewarded */
+    let x,y;
+    if(i % 3 === 0){ const lm = LANDMARKS[i % LANDMARKS.length];
+      x = clamp(lm.x + (rng()-0.5)*700, 60, WORLD.w-60);
+      y = clamp(lm.y + (rng()-0.5)*560, 60, WORLD.h-60);
+    } else { x = 80 + rng()*(WORLD.w-160); y = 80 + rng()*(WORLD.h-160); }
+    shards.push({ id:i, x, y, taken:false, phase:rng()*6.28 });
+  }
+  for(let i=0;i<DECOR_COUNT;i++){
+    const x = 40 + rng()*(WORLD.w-80), y = 40 + rng()*(WORLD.h-80);
+    const nearLm = LANDMARKS.some(l=>dist2(x,y,l.x,l.y) < 150*150);
+    decor.push({ x, y, s:0.7+rng()*0.9, v:rng(), region:regionAt(x,y).index, clear:nearLm });
+  }
+  for(let i=0;i<ENEMY_COUNT;i++){
+    const region = i % 9, col = region%3, row = Math.floor(region/3);
+    const x = col*RW + 200 + rng()*(RW-400), y = row*RH + 200 + rng()*(RH-400);
+    const def = ENEMY_KINDS[region];
+    enemies.push({ id:i, region, kind:def.kind, color:def.color, x, y, homeX:x, homeY:y,
+                   hp:def.hp, maxHp:def.hp, dmg:def.dmg, speed:def.speed, r:def.r,
+                   phase:rng()*6.28, alive:true, hitT:0, atkT:0 });
+  }
+  const bossDef = { kind:"VOID TITAN", color:"#e06bff", hp:650, dmg:26, speed:78, r:64 };
+  const maw = landmarkByName("Titan's Maw");
+  const boss = { id:999, region:8, ...bossDef, x:maw.x, y:maw.y+260, homeX:maw.x, homeY:maw.y+260,
+                 maxHp:bossDef.hp, phase:0, alive:true, hitT:0, atkT:0, boss:true };
+  return { shards, decor, enemies, boss };
+}
+/*CORE_END*/
+
+/* ================= GAME STATE ================= */
+const SAVE_KEY = "aetherfall-nine-realms-v1";
+const canvas = document.getElementById("game"), ctx = canvas.getContext("2d");
+const mini = document.getElementById("minimap"), mctx = mini.getContext("2d");
+let VW = 0, VH = 0, DPR = 1;
+function resize(){ DPR = Math.min(window.devicePixelRatio||1, 2);
+  VW = window.innerWidth; VH = window.innerHeight;
+  canvas.width = VW*DPR; canvas.height = VH*DPR;
+  canvas.style.width = VW+"px"; canvas.style.height = VH+"px"; }
+window.addEventListener("resize", resize); resize();
+
+const world = generateWorld(20261227);
+const dawn = landmarkByName("Dawnspire");
+const NPCS = [
+  { name:"Elder Mira",           at:"Dawnspire",            dx:-95, dy:70,  color:"#ffd75e", line:"Nine realms, one broken sky. Follow the golden route, shard-bearer." },
+  { name:"Kael the Dune Oracle", at:"Oasis of Echoes",      dx:80,  dy:60,  color:"#ff9f43", line:"The sand remembers every sky that ever fell." },
+  { name:"Oracle Nyx",           at:"Frozen Observatory",   dx:85,  dy:65,  color:"#bfe9ff", line:"I chart the falling stars. Lately, they chart you back." },
+  { name:"Captain Sela",         at:"Coral Harbor",         dx:-80, dy:60,  color:"#2ec4b6", line:"Tide's turning strange since the sky broke. Watch the serpents." },
+  { name:"Forge-Mother Bruna",   at:"Ashen Forge",          dx:80,  dy:60,  color:"#ff7a3c", line:"Bring me shards and I'll forge you a dawn. No refunds." },
+  { name:"Warden Sylas",         at:"Eldertree",            dx:-85, dy:70,  color:"#7ed957", line:"The Wilds test everyone. Dash through, don't linger." },
+  { name:"Prism Sage Ilo",       at:"Prism Spire",          dx:80,  dy:70,  color:"#9a83ff", line:"Each shard is a note. Gather enough and the sky hums again." },
+  { name:"Nomad Queen Zuri",     at:"Sunmane Totem",        dx:-80, dy:65,  color:"#d9b44a", line:"Ride fast, little comet. The savanna rewards the bold." },
+  { name:"The Last Cartographer",at:"Void Gate",            dx:-110,dy:80,  color:"#e06bff", line:"I mapped every realm. This one keeps redrawing itself…" },
+].map(n=>{ const lm = landmarkByName(n.at); return { ...n, x:lm.x+n.dx, y:lm.y+n.dy, phase:Math.random()*6.28 }; });
+
+function freshState(){
+  return {
+    player:{ x:dawn.x, y:dawn.y+330, vx:0, vy:0, hp:120, maxHp:120, en:100, level:1, xp:0,
+             face:1, angle:-Math.PI/2, dashT:0, dashCd:0, atkCd:0, hurtT:0, riding:false },
+    vehicle:{ x:dawn.x+190, y:dawn.y+330, angle:0 },
+    quest:createQuestState(), shardsGot:0, slain:0, takenIds:[], deadIds:[],
+    minutes:9*60, day:1, won:false, muted:false,
+  };
+}
+let S = freshState();
+function save(silent){
+  S.takenIds = world.shards.filter(s=>s.taken).map(s=>s.id);
+  S.deadIds = world.enemies.filter(e=>!e.alive).map(e=>e.id);
+  S.bossAlive = world.boss.alive; S.bossHp = world.boss.hp;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); if(!silent) toast("GAME SAVED","进度已存入本地"); }
+  catch(e){ if(!silent) toast("SAVE FAILED","浏览器拒绝了本地存储"); }
+}
+function load(){
+  try{ const raw = localStorage.getItem(SAVE_KEY); if(!raw) return false;
+    const data = JSON.parse(raw); if(!data.player || !data.quest) return false;
+    S = Object.assign(freshState(), data);
+    (S.takenIds||[]).forEach(id=>{ if(world.shards[id]) world.shards[id].taken = true; });
+    (S.deadIds||[]).forEach(id=>{ const e = world.enemies.find(en=>en.id===id); if(e) e.alive = false; });
+    if(S.bossAlive === false) world.boss.alive = false;
+    if(typeof S.bossHp === "number") world.boss.hp = S.bossHp;
+    return true;
+  }catch(e){ return false; }
+}
+const hadSave = load();
+
+/* ================= AUDIO (WebAudio synth, zero assets) ================= */
+let AC = null;
+function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(AC && AC.state==="suspended") AC.resume(); return AC; }
+function tone(freq, dur, type, vol, slideTo, delay){
+  if(S.muted) return; const ac = audio(); if(!ac) return;
+  const t = ac.currentTime + (delay||0), o = ac.createOscillator(), g = ac.createGain();
+  o.type = type||"sine"; o.frequency.setValueAtTime(freq, t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo), t+dur);
+  g.gain.setValueAtTime(vol||0.12, t); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t+dur+0.02);
+}
+const sfx = {
+  pickup(){ tone(880,.14,"sine",.12,1320); tone(1320,.2,"sine",.09,1760,.07); },
+  swing(){ tone(620,.12,"sawtooth",.05,180); },
+  hit(){ tone(190,.12,"square",.1,90); },
+  hurt(){ tone(240,.22,"sawtooth",.13,70); },
+  dash(){ tone(300,.18,"sine",.08,900); },
+  quest(){ [523,659,784,1047].forEach((f,i)=>tone(f,.32,"triangle",.13,null,i*.11)); },
+  level(){ [392,523,659,784,1047,1319].forEach((f,i)=>tone(f,.4,"triangle",.13,null,i*.09)); },
+  engine(){ tone(90,.25,"sawtooth",.05,160); },
+  talk(){ tone(660,.1,"triangle",.08); tone(880,.12,"triangle",.08,null,.09); },
+};
+
+/* ================= INPUT ================= */
+const keys = {}, mouse = { x:VW/2, y:VH/2, down:false };
+let paused = false, showMap = false, zoom = 1, dialogueOpen = false;
+window.addEventListener("keydown", e=>{
+  const k = e.key.toLowerCase(); keys[k] = true; audio();
+  if([" ","arrowup","arrowdown","arrowleft","arrowright"].includes(k)) e.preventDefault();
+  if(k==="m") showMap = !showMap;
+  if(k==="p" || k==="escape"){ if(showMap) showMap=false; else paused = !paused; }
+  if(k==="e") interact();
+  if(k==="f") attack();
+  if(k===" " ) dash();
+});
+window.addEventListener("keyup", e=>{ keys[e.key.toLowerCase()] = false; });
+canvas.addEventListener("mousemove", e=>{ mouse.x = e.clientX; mouse.y = e.clientY; });
+canvas.addEventListener("mousedown", e=>{ audio(); mouse.down = true;
+  if(dialogueOpen){ closeDialogue(); return; } attack(); });
+window.addEventListener("mouseup", ()=> mouse.down = false);
+window.addEventListener("wheel", e=>{ zoom = clamp(zoom - Math.sign(e.deltaY)*0.09, 0.55, 1.45); }, {passive:true});
+document.getElementById("btnSave").onclick = ()=>{ audio(); save(false); };
+document.getElementById("btnSound").onclick = function(){ S.muted = !S.muted;
+  this.textContent = S.muted ? "🔇 Muted" : "🔊 Sound"; if(!S.muted) sfx.pickup(); save(true); };
+document.getElementById("btnNew").onclick = ()=>{
+  if(confirm("Start a NEW GAME? Your saved journey will be erased. 开始新游戏？存档将被清除。")){
+    localStorage.removeItem(SAVE_KEY); location.reload(); } };
+if(S.muted) document.getElementById("btnSound").textContent = "🔇 Muted";
+
+/* ================= HUD / DIALOGUE / TOAST ================= */
+const $ = id => document.getElementById(id);
+let toastTimer = 0;
+function toast(big, small, ms){
+  $("toastBig").textContent = big; $("toastSmall").textContent = small || "";
+  $("toast").style.opacity = 1; clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> $("toast").style.opacity = 0, ms || 2600);
+}
+function showDialogue(who, line){ dialogueOpen = true;
+  $("dlgWho").textContent = who.toUpperCase(); $("dlgLine").textContent = line;
+  $("dialogue").style.display = "block"; sfx.talk(); }
+function closeDialogue(){ dialogueOpen = false; $("dialogue").style.display = "none"; }
+
+function gainXp(n){
+  S.player.xp += n;
+  while(S.player.xp >= S.player.level*100){
+    S.player.xp -= S.player.level*100; S.player.level += 1;
+    S.player.maxHp += 18; S.player.hp = S.player.maxHp;
+    toast("LEVEL " + S.player.level, "MAX HP UP · 攻击提升"); sfx.level(); burst(S.player.x,S.player.y,"#ffd75e",42,320);
+  }
+}
+function questEvent(ev){
+  const before = QUESTS[S.quest.index];
+  const r = advanceQuest(S.quest, ev);
+  if(r.advanced && r.completedQuest && before){
+    gainXp(before.xp); sfx.quest(); burst(S.player.x,S.player.y,"#7CFC9B",36,280);
+    if(r.finished && !S.won){ S.won = true;
+      toast("✦ THE SKY IS WHOLE ✦","NINTH DAWN · 九域归一 · FREE ROAM UNLOCKED",6000);
+      for(let i=0;i<5;i++) setTimeout(()=>burst(S.player.x+(Math.random()-0.5)*500,S.player.y+(Math.random()-0.5)*400,
+        ["#ffd75e","#ff6ec7","#7ef0ff","#7CFC9B"][i%4],50,380), i*260);
+    } else if(!r.finished){
+      const nxt = QUESTS[S.quest.index];
+      toast("QUEST COMPLETE", "NEXT: " + (nxt ? nxt.title.toUpperCase() : ""), 3000);
+    }
+    save(true);
+  }
+  refreshQuestHud();
+  return r;
+}
+function refreshQuestHud(){
+  const q = QUESTS[S.quest.index];
+  if(!q){ $("qTitle").textContent = "✦ Ninth Dawn — Free Roam";
+    $("qDesc").textContent = "The sky is whole. Explore all 27 landmarks, hunt the last shards.";
+    $("qProg").textContent = "MAIN STORY COMPLETE 13/13"; $("qDist").textContent = ""; return; }
+  $("qTitle").textContent = (S.quest.index+1) + ". " + q.title;
+  $("qDesc").textContent = q.desc;
+  $("qProg").textContent = q.need > 1 ? ("Progress  " + S.quest.progress + " / " + q.need) : ("Objective  ◆ " + q.at);
+}
+
+/* ================= ACTIONS ================= */
+const projectiles = [], particles = [], floaters = [];
+function burst(x,y,color,n,speed){
+  for(let i=0;i<n;i++){ const a = Math.random()*6.283, v = (0.25+Math.random()*0.75)*(speed||240);
+    particles.push({ x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.7+Math.random()*.6,t:0,color,r:2+Math.random()*4 }); }
+}
+function floater(x,y,text,color){ floaters.push({ x,y,text,color:color||"#fff",t:0 }); }
+function dash(){
+  const p = S.player;
+  if(paused || dialogueOpen || p.dashCd > 0 || p.en < 22) return;
+  p.dashT = 0.22; p.dashCd = 0.85; p.en -= 22; sfx.dash();
+  burst(p.x,p.y,"#7ef0ff",12,150);
+}
+function attack(){
+  const p = S.player;
+  if(paused || dialogueOpen || p.atkCd > 0) return;
+  p.atkCd = 0.27; sfx.swing();
+  const cam = camera();
+  const wx = cam.x + (mouse.x - VW/2)/zoom, wy = cam.y + (mouse.y - VH/2)/zoom;
+  let a = Math.atan2(wy-p.y, wx-p.x);
+  if(Math.hypot(wx-p.x,wy-p.y) < 30) a = p.angle;
+  p.angle = a; p.face = Math.cos(a) >= 0 ? 1 : -1;
+  projectiles.push({ x:p.x+Math.cos(a)*30, y:p.y+Math.sin(a)*30,
+    vx:Math.cos(a)*780, vy:Math.sin(a)*780, t:0, life:0.5, dmg:17 + S.player.level*3, a });
+}
+function interact(){
+  if(dialogueOpen){ closeDialogue(); return; }
+  if(paused) return;
+  const p = S.player;
+  if(p.riding){ p.riding = false; S.vehicle.x = p.x + 56; S.vehicle.y = p.y + 10;
+    toast("SKY-SKIFF PARKED","按 E 再次骑乘"); sfx.engine(); save(true); return; }
+  const npc = NPCS.find(n=>dist2(p.x,p.y,n.x,n.y) < 95*95);
+  if(npc){
+    const q = QUESTS[S.quest.index];
+    if(q && q.type==="talk" && q.npc===npc.name){
+      showDialogue(npc.name, q.line || npc.line); questEvent({type:"talk", npc:npc.name});
+    } else showDialogue(npc.name, npc.line);
+    return;
+  }
+  if(dist2(p.x,p.y,S.vehicle.x,S.vehicle.y) < 110*110){
+    p.riding = true; toast("SKY-SKIFF ENGAGED","SHIFT 加速 · 撞击敌人 · E 下车",2200);
+    sfx.engine(); burst(p.x,p.y,"#ffb347",20,220); return;
+  }
+  const lm = LANDMARKS.find(l=>dist2(p.x,p.y,l.x,l.y) < 190*190);
+  if(lm) toast(lm.name.toUpperCase(), REGIONS[lm.region].name.toUpperCase() + " · " + REGIONS[lm.region].cn, 2200);
+}
+function hurtPlayer(dmg, fromX, fromY){
+  const p = S.player; if(p.dashT > 0 || p.hurtT > 0.25) return;
+  p.hp -= dmg; p.hurtT = 0.6; sfx.hurt();
+  $("hurt").style.opacity = 1; setTimeout(()=>$("hurt").style.opacity = 0, 180);
+  const a = Math.atan2(p.y-fromY, p.x-fromX);
+  p.x += Math.cos(a)*26; p.y += Math.sin(a)*26;
+  floater(p.x, p.y-46, "-" + dmg, "#ff6b81");
+  if(p.hp <= 0){ p.hp = p.maxHp; p.riding = false;
+    p.x = dawn.x; p.y = dawn.y + 330; S.vehicle.x = dawn.x+190; S.vehicle.y = dawn.y+330;
+    toast("YOU AWAKEN AT DAWNSPIRE","死亡不是终点 · 任务进度保留",3400); save(true); }
+}
+function killEnemy(e){
+  e.alive = false; S.slain += 1; sfx.hit();
+  burst(e.x,e.y,e.color,e.boss?160:34,e.boss?460:300);
+  floater(e.x,e.y-40, e.boss ? "TITAN SLAIN! +300 XP" : ("+" + (e.boss?300:14) + " XP"), "#ffd75e");
+  gainXp(e.boss ? 300 : 14);
+  /* slain foes drop a bonus shard pickup chance handled by world shards; quest credit: */
+  if(e.boss) questEvent({type:"boss"}); else questEvent({type:"defeat"});
+  save(true);
+}
+
+/* ================= UPDATE ================= */
+let lastRegion = -1, elapsed = 0, saveTimer = 0, engineTimer = 0;
+function camera(){ return { x:S.player.x, y:S.player.y }; }
+function update(dt){
+  elapsed += dt;
+  const p = S.player;
+  /* clock: a full day ≈ 12 real minutes */
+  S.minutes += dt * 2;
+  if(S.minutes >= 1440){ S.minutes -= 1440; S.day += 1; toast("DAY " + S.day, "DAWN BREAKS OVER THE NINE REALMS"); }
+  p.atkCd = Math.max(0,p.atkCd-dt); p.dashCd = Math.max(0,p.dashCd-dt);
+  p.dashT = Math.max(0,p.dashT-dt); p.hurtT = Math.max(0,p.hurtT-dt);
+
+  if(!dialogueOpen){
+    let mx = (keys["d"]||keys["arrowright"]?1:0) - (keys["a"]||keys["arrowleft"]?1:0);
+    let my = (keys["s"]||keys["arrowdown"]?1:0) - (keys["w"]||keys["arrowup"]?1:0);
+    const len = Math.hypot(mx,my);
+    const sprint = (keys["shift"]) && p.en > 1 && len > 0;
+    if(sprint && !p.riding) p.en = Math.max(0, p.en - dt*26);
+    else p.en = Math.min(100, p.en + dt*(p.riding?20:15));
+    let speed = p.riding ? (sprint?660:470) : (sprint?400:258);
+    if(p.dashT > 0) speed = p.riding ? 900 : 720;
+    if(len > 0){
+      mx/=len; my/=len;
+      p.x += mx*speed*dt; p.y += my*speed*dt;
+      p.angle = Math.atan2(my,mx); p.face = mx >= 0 ? 1 : -1; p.moving = true;
+      if(p.riding){ S.vehicle.angle = p.angle;
+        engineTimer -= dt; if(engineTimer<=0){ engineTimer=.4; tone(70+speed*.08,.16,"sawtooth",.022,120); }
+        if(Math.random()<.75) particles.push({x:p.x-Math.cos(p.angle)*44,y:p.y-Math.sin(p.angle)*44+8,
+          vx:-Math.cos(p.angle)*120+(Math.random()-.5)*60,vy:30+Math.random()*40,life:.55,t:0,
+          color: sprint?"#ff6ec7":"#ffb347",r:3+Math.random()*4});
+      }
+    } else p.moving = false;
+    p.speedNow = len>0 ? speed : 0;
+    p.x = clamp(p.x, 50, WORLD.w-50); p.y = clamp(p.y, 50, WORLD.h-50);
+    if(p.riding){ S.vehicle.x = p.x; S.vehicle.y = p.y; }
+    /* soft collision with landmark structures & big decor */
+    for(const lm of LANDMARKS){
+      const d2 = dist2(p.x,p.y,lm.x,lm.y);
+      if(d2 < 62*62 && d2 > 0.01){ const d = Math.sqrt(d2);
+        p.x = lm.x + (p.x-lm.x)/d*62; p.y = lm.y + (p.y-lm.y)/d*62; }
+    }
+    if(mouse.down && !p.riding) attack();
+  }
+
+  /* region enter */
+  const reg = regionAt(p.x,p.y);
+  if(reg.index !== lastRegion){
+    if(lastRegion !== -1) toast(reg.def.name.toUpperCase(), "ENTERING · " + reg.def.cn);
+    lastRegion = reg.index;
+  }
+
+  /* shards */
+  const grabR = p.riding ? 78 : 48;
+  for(const s of world.shards){
+    if(s.taken) continue;
+    if(Math.abs(s.x-p.x) > grabR || Math.abs(s.y-p.y) > grabR) continue;
+    if(dist2(p.x,p.y,s.x,s.y) < grabR*grabR){
+      s.taken = true; S.shardsGot += 1; sfx.pickup();
+      burst(s.x,s.y,"#7ef0ff",16,200); floater(s.x,s.y-30,"◆ +1 SHARD","#7ef0ff");
+      gainXp(6); questEvent({type:"collect"});
+    }
+  }
+  /* reach quests */
+  const q = QUESTS[S.quest.index];
+  if(q && q.type === "reach"){
+    const lm = landmarkByName(q.at);
+    if(lm && dist2(p.x,p.y,lm.x,lm.y) < 210*210) questEvent({type:"reach"});
+  }
+
+  /* projectiles */
+  for(let i=projectiles.length-1;i>=0;i--){
+    const pr = projectiles[i]; pr.t += dt; pr.x += pr.vx*dt; pr.y += pr.vy*dt;
+    let dead = pr.t > pr.life;
+    if(!dead){
+      const foes = world.boss.alive ? [...world.enemies, world.boss] : world.enemies;
+      for(const e of foes){
+        if(!e.alive) continue;
+        if(dist2(pr.x,pr.y,e.x,e.y) < (e.r+14)*(e.r+14)){
+          e.hp -= pr.dmg; e.hitT = 0.18; dead = true; sfx.hit();
+          floater(e.x,e.y-e.r-16,"-"+pr.dmg,"#fff"); burst(pr.x,pr.y,e.color,10,190);
+          const kb = e.boss ? 4 : 26, a = Math.atan2(e.y-p.y,e.x-p.x);
+          e.x += Math.cos(a)*kb; e.y += Math.sin(a)*kb;
+          if(e.hp <= 0) killEnemy(e);
+          break;
+        }
+      }
+    }
+    if(dead) projectiles.splice(i,1);
+  }
+
+  /* enemies */
+  const foes = world.boss.alive ? [...world.enemies, world.boss] : world.enemies;
+  for(const e of foes){
+    if(!e.alive) continue;
+    e.hitT = Math.max(0,e.hitT-dt); e.atkT = Math.max(0,e.atkT-dt); e.ramT = Math.max(0,(e.ramT||0)-dt);
+    const d = Math.hypot(p.x-e.x, p.y-e.y);
+    const aggro = e.boss ? (S.quest.index >= 11 ? 1150 : 520) : 430;
+    if(d < aggro && d > e.r + 26){
+      const a = Math.atan2(p.y-e.y,p.x-e.x);
+      e.x += Math.cos(a)*e.speed*dt; e.y += Math.sin(a)*e.speed*dt;
+    } else if(d >= aggro){
+      e.x += Math.cos(elapsed*0.5+e.phase)*14*dt;
+      e.y += Math.sin(elapsed*0.4+e.phase)*14*dt;
+      e.x += (e.homeX-e.x)*0.05*dt; e.y += (e.homeY-e.y)*0.05*dt;
+    }
+    /* skiff ram */
+    if(p.riding && (p.speedNow||0) > 380 && d < e.r + 52 && e.ramT <= 0){
+      e.ramT = 0.7; e.hp -= 34; e.hitT = 0.2; sfx.hit();
+      floater(e.x,e.y-e.r-18,"RAM -34","#ffb347"); burst(e.x,e.y,"#ffb347",18,260);
+      const a = Math.atan2(e.y-p.y,e.x-p.x); e.x += Math.cos(a)*(e.boss?10:70); e.y += Math.sin(a)*(e.boss?10:70);
+      if(e.hp <= 0) killEnemy(e);
+    } else if(d < e.r + 34 && e.atkT <= 0){
+      e.atkT = e.boss ? 1.1 : 0.85; hurtPlayer(e.dmg, e.x, e.y);
+      if(e.boss) burst(p.x,p.y,"#e06bff",26,320);
+    }
+    /* slow regen when far away, so fights stay fair */
+    if(d > 900 && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + dt*3);
+  }
+
+  /* particles & floaters */
+  for(let i=particles.length-1;i>=0;i--){ const pt = particles[i]; pt.t += dt;
+    pt.x += pt.vx*dt; pt.y += pt.vy*dt; pt.vx *= 0.92; pt.vy *= 0.92;
+    if(pt.t > pt.life) particles.splice(i,1); }
+  for(let i=floaters.length-1;i>=0;i--){ const f = floaters[i]; f.t += dt; f.y -= 42*dt;
+    if(f.t > 1.15) floaters.splice(i,1); }
+
+  saveTimer += dt; if(saveTimer > 6){ saveTimer = 0; save(true); }
+  refreshHud(reg);
+}
+function refreshHud(reg){
+  const p = S.player;
+  $("hpFill").style.width = clamp(p.hp/p.maxHp*100,0,100) + "%";
+  $("hpText").textContent = "HP " + Math.ceil(p.hp) + " / " + p.maxHp;
+  $("enFill").style.width = p.en + "%";
+  $("enText").textContent = p.riding ? "SKY-SKIFF BOOST" : "STAMINA — SHIFT TO SPRINT";
+  $("xpFill").style.width = clamp(p.xp/(p.level*100)*100,0,100) + "%";
+  $("xpText").textContent = "LEVEL " + p.level + " · " + Math.floor(p.xp) + "/" + (p.level*100) + " XP";
+  $("stShards").textContent = S.shardsGot + "/150";
+  $("stSlain").textContent = S.slain;
+  $("stQuests").textContent = S.quest.completed.length + "/13";
+  const hh = String(Math.floor(S.minutes/60)).padStart(2,"0"),
+        mm = String(Math.floor(S.minutes%60)).padStart(2,"0");
+  const isDay = S.minutes > 360 && S.minutes < 1140;
+  const wName = {clear:"Clear",rain:"Rain",snow:"Snowfall",sand:"Sandstorm",ash:"Ashfall",storm:"Void Storm"}[reg.def.weather];
+  $("clock").textContent = (isDay?"☀":"🌙") + " Day " + S.day + " · " + hh + ":" + mm + " · " + wName;
+  $("regionName").textContent = reg.def.name + " · " + reg.def.cn;
+  const dirs = ["E","SE","S","SW","W","NW","N","NE"];
+  const di = ((Math.round(p.angle/(Math.PI/4))%8)+8)%8;
+  $("compDir").textContent = dirs[di];
+  const t = questTarget(S.quest);
+  if(t){ const d = Math.round(Math.hypot(t.x-p.x,t.y-p.y)/10);
+    $("qDist").textContent = "➤ " + t.name + " — " + d + "m" + (p.riding?" · riding":" · E at skiff to ride"); }
+}
+
+/* ================= RENDER ================= */
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function circle(x,y,r,fill){ ctx.beginPath(); ctx.arc(x,y,r,0,6.283); ctx.fillStyle=fill; ctx.fill(); }
+function label(x,y,text,size,fg,bg){
+  ctx.font = "900 " + size + "px 'Segoe UI',sans-serif";
+  const w = ctx.measureText(text).width;
+  ctx.fillStyle = bg || "rgba(6,8,26,.72)"; rr(x-w/2-9,y-size-7,w+18,size+15,8); ctx.fill();
+  ctx.strokeStyle = "rgba(255,205,90,.65)"; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.fillStyle = fg || "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(text,x,y);
+}
+const RIVERS = [
+  [[900,0],[1500,900],[1250,1900],[1750,2900],[1400,4100],[1900,5400]],
+  [[7200,1500],[6100,2100],[6400,3200],[5600,4200],[6000,5400]],
+  [[0,4300],[1100,4550],[2300,4300],[3600,4650],[4800,4400]],
+];
+function drawRoads(view){
+  const primaries = LANDMARKS.filter(l=>l.primary);
+  const segs = [];
+  for(const lm of LANDMARKS) if(!lm.primary) segs.push([primaries[lm.region], lm]);
+  for(const p of primaries) if(p.region !== 4) segs.push([primaries[4], p]);
+  ctx.lineCap = "round";
+  for(const [a,b] of segs){
+    if(Math.max(a.x,b.x)<view.x0||Math.min(a.x,b.x)>view.x1||Math.max(a.y,b.y)<view.y0||Math.min(a.y,b.y)>view.y1) continue;
+    ctx.beginPath(); ctx.moveTo(a.x,a.y);
+    const mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+    ctx.quadraticCurveTo(mx+(b.y-a.y)*0.08, my-(b.x-a.x)*0.08, b.x,b.y);
+    ctx.strokeStyle="rgba(74,50,28,.5)"; ctx.lineWidth=58; ctx.stroke();
+    ctx.strokeStyle="rgba(232,205,150,.82)"; ctx.lineWidth=44; ctx.stroke();
+    ctx.strokeStyle="rgba(120,86,44,.55)"; ctx.lineWidth=3;
+    ctx.setLineDash([26,30]); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+function drawDecorItem(d){
+  const def = REGIONS[d.region], s = d.s;
+  ctx.save(); ctx.translate(d.x,d.y);
+  if(d.clear){ /* plaza flowers / pebbles near landmarks */
+    circle(0,0,4*s,def.accent); circle(9*s,5*s,3*s,"rgba(255,255,255,.8)"); ctx.restore(); return; }
+  ctx.fillStyle="rgba(0,0,0,.18)"; ctx.beginPath(); ctx.ellipse(6*s,10*s,20*s,8*s,0,0,6.283); ctx.fill();
+  switch(def.decor){
+    case "tree": case "acacia": {
+      ctx.fillStyle="#6b4423"; ctx.fillRect(-4*s,-6*s,8*s,22*s);
+      const greens = def.decor==="tree" ? ["#1e6b34","#2c8a45","#46b25e"] : ["#7a8c2f","#97a83c","#b5c254"];
+      circle(0,-24*s,26*s,greens[0]); circle(-17*s,-12*s,18*s,greens[1]); circle(17*s,-13*s,19*s,greens[2]);
+      circle(-6*s,-30*s,5*s,"rgba(255,255,255,.35)"); break; }
+    case "pine": {
+      ctx.fillStyle="#5a3d22"; ctx.fillRect(-4*s,2*s,8*s,16*s);
+      ctx.fillStyle="#1d5c4d";
+      for(let i=0;i<3;i++){ const w=(30-i*7)*s, y=(-4-i*18)*s;
+        ctx.beginPath(); ctx.moveTo(-w/2,y); ctx.lineTo(w/2,y); ctx.lineTo(0,y-30*s); ctx.closePath(); ctx.fill(); }
+      circle(0,-66*s,6*s,"#fff"); break; }
+    case "palm": {
+      ctx.strokeStyle="#8a6238"; ctx.lineWidth=7*s; ctx.beginPath();
+      ctx.moveTo(0,14*s); ctx.quadraticCurveTo(8*s,-16*s,16*s,-34*s); ctx.stroke();
+      ctx.strokeStyle="#1f9d63"; ctx.lineWidth=6*s;
+      for(let i=0;i<6;i++){ const a=i/6*6.283;
+        ctx.beginPath(); ctx.moveTo(16*s,-34*s);
+        ctx.quadraticCurveTo(16*s+Math.cos(a)*26*s,-34*s+Math.sin(a)*14*s-10*s,
+                             16*s+Math.cos(a)*42*s,-34*s+Math.sin(a)*22*s+8*s); ctx.stroke(); }
+      break; }
+    case "cactus": {
+      ctx.fillStyle="#2e8b57"; rr(-7*s,-42*s,14*s,56*s,7*s); ctx.fill();
+      rr(-24*s,-26*s,10*s,24*s,5*s); ctx.fill(); rr(14*s,-34*s,10*s,28*s,5*s); ctx.fill();
+      circle(0,-46*s,6*s,"#ff6ec7"); break; }
+    case "crystal": {
+      const cols=["rgba(126,240,255,.9)","rgba(196,77,255,.85)","rgba(255,255,255,.9)"];
+      for(let i=0;i<3;i++){ const ox=(i-1)*15*s, h=(34+((d.v*37+i*13)%26))*s;
+        ctx.fillStyle=cols[(i+Math.floor(d.v*3))%3];
+        ctx.beginPath(); ctx.moveTo(ox-9*s,12*s); ctx.lineTo(ox,-h); ctx.lineTo(ox+9*s,12*s); ctx.closePath(); ctx.fill(); }
+      break; }
+    case "rock": {
+      ctx.fillStyle="#4a3540"; ctx.beginPath();
+      ctx.moveTo(-24*s,14*s); ctx.lineTo(-12*s,-20*s); ctx.lineTo(6*s,-30*s);
+      ctx.lineTo(24*s,-6*s); ctx.lineTo(20*s,14*s); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle="rgba(255,106,42,.9)"; ctx.lineWidth=3*s; ctx.beginPath();
+      ctx.moveTo(-8*s,-14*s); ctx.lineTo(2*s,2*s); ctx.lineTo(-4*s,12*s); ctx.stroke(); break; }
+  }
+  ctx.restore();
+}
+function drawStructure(lm){
+  const def = REGIONS[lm.region], t = elapsed;
+  ctx.save(); ctx.translate(lm.x,lm.y);
+  /* plaza */
+  ctx.beginPath(); ctx.arc(0,0,118,0,6.283); ctx.fillStyle="rgba(255,244,214,.32)"; ctx.fill();
+  ctx.lineWidth=5; ctx.strokeStyle=def.accent; ctx.globalAlpha=.75; ctx.stroke(); ctx.globalAlpha=1;
+  ctx.beginPath(); ctx.arc(0,0,88,0,6.283); ctx.strokeStyle="rgba(255,255,255,.4)"; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle="rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(10,44,58,17,0,0,6.283); ctx.fill();
+  const stone="#e8e2d4", dark="#3b3550", gold="#ffd75e";
+  switch(lm.kind){
+    case "tower": case "lighthouse": {
+      const grad=ctx.createLinearGradient(-34,0,34,0);
+      grad.addColorStop(0,"#b9b2a4"); grad.addColorStop(.5,"#fff6e0"); grad.addColorStop(1,"#9a927f");
+      ctx.fillStyle=grad; ctx.beginPath();
+      ctx.moveTo(-36,48); ctx.lineTo(-24,-104); ctx.lineTo(24,-104); ctx.lineTo(36,48); ctx.closePath(); ctx.fill();
+      ctx.fillStyle= lm.kind==="lighthouse" ? "#e63946" : "#4a3aff";
+      ctx.beginPath(); ctx.moveTo(-38,-100); ctx.lineTo(0,-168); ctx.lineTo(38,-100); ctx.closePath(); ctx.fill();
+      circle(0,-112,15,gold); circle(0,-112,8,"#fff7cc");
+      const glow=ctx.createRadialGradient(0,-112,4,0,-112,120);
+      glow.addColorStop(0,"rgba(255,215,94,.55)"); glow.addColorStop(1,"rgba(255,215,94,0)");
+      ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(0,-112,120,0,6.283); ctx.fill();
+      ctx.fillStyle=dark; rr(-11,4,22,44,9); ctx.fill();
+      ctx.fillStyle="#7ef0ff"; rr(-8,-66,16,22,4); ctx.fill(); break; }
+    case "pyramid": {
+      ctx.fillStyle="#e8b45a"; ctx.beginPath(); ctx.moveTo(-104,52); ctx.lineTo(0,-118); ctx.lineTo(104,52); ctx.closePath(); ctx.fill();
+      ctx.fillStyle="#c98a35"; ctx.beginPath(); ctx.moveTo(0,-118); ctx.lineTo(104,52); ctx.lineTo(0,52); ctx.closePath(); ctx.fill();
+      circle(0,-122,13,gold); ctx.fillStyle=dark; ctx.beginPath();
+      ctx.moveTo(-17,52); ctx.lineTo(0,8); ctx.lineTo(17,52); ctx.closePath(); ctx.fill(); break; }
+    case "portal": case "arch": case "maw": {
+      ctx.strokeStyle= lm.kind==="portal" ? "#e06bff" : stone; ctx.lineWidth=20;
+      ctx.beginPath(); ctx.arc(0,20,66,Math.PI,0); ctx.stroke();
+      ctx.fillStyle= lm.kind==="portal" ? "#5b21b6" : "#6b6478";
+      ctx.fillRect(-82,-6,26,58); ctx.fillRect(56,-6,26,58);
+      if(lm.kind!=="arch"){ const swirl=ctx.createRadialGradient(0,-6,6,0,-6,62);
+        swirl.addColorStop(0,"rgba(255,255,255,.95)"); swirl.addColorStop(.45,"rgba(224,107,255,.8)");
+        swirl.addColorStop(1,"rgba(60,0,110,.15)"); ctx.fillStyle=swirl;
+        ctx.beginPath(); ctx.ellipse(0,-4,50,60,0,0,6.283); ctx.fill();
+        ctx.strokeStyle="rgba(255,255,255,.8)"; ctx.lineWidth=3;
+        ctx.beginPath(); ctx.arc(0,-4,26+Math.sin(t*3)*6,t,t+4.2); ctx.stroke(); }
+      break; }
+    case "crystal": case "monolith": {
+      for(let i=0;i<5;i++){ const ox=(i-2)*26, h=90+((i*37)%70);
+        ctx.fillStyle=["rgba(126,240,255,.92)","rgba(154,131,255,.92)","rgba(224,107,255,.9)"][i%3];
+        ctx.beginPath(); ctx.moveTo(ox-17,50); ctx.lineTo(ox,50-h); ctx.lineTo(ox+17,50); ctx.closePath(); ctx.fill(); }
+      circle(0,-118,10,"#fff"); break; }
+    case "eldertree": case "hollow": {
+      ctx.fillStyle="#5a3d22"; ctx.beginPath();
+      ctx.moveTo(-20,54); ctx.quadraticCurveTo(-12,-30,-34,-84); ctx.lineTo(-8,-60);
+      ctx.lineTo(0,-104); ctx.lineTo(12,-58); ctx.lineTo(38,-88); ctx.quadraticCurveTo(16,-26,22,54); ctx.closePath(); ctx.fill();
+      circle(0,-118,64,"#1e6b34"); circle(-52,-88,42,"#2c8a45"); circle(52,-90,44,"#46b25e");
+      for(let i=0;i<9;i++) circle(Math.cos(i*2.4+t)*54,-104+Math.sin(i*1.7+t)*30,4,"#ffe97a");
+      ctx.fillStyle="#2a1a08"; ctx.beginPath(); ctx.ellipse(0,26,15,24,0,0,6.283); ctx.fill(); break; }
+    case "statue": case "totem": case "throne": {
+      ctx.fillStyle="#8d8574"; rr(-42,28,84,26,5); ctx.fill();
+      ctx.fillStyle= lm.kind==="totem" ? "#a8542a" : "#cfc7b4";
+      rr(-17,-78,34,110,12); ctx.fill(); circle(0,-96,23,lm.kind==="totem"?"#e07a3c":"#e8e2d4");
+      ctx.fillStyle=gold; ctx.beginPath();
+      ctx.moveTo(-20,-112); ctx.lineTo(-10,-136); ctx.lineTo(0,-116); ctx.lineTo(10,-136); ctx.lineTo(20,-112);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle=lm.kind==="totem"?"#7a3c14":"#b9b2a4"; ctx.lineWidth=13;
+      ctx.beginPath(); ctx.moveTo(-16,-58); ctx.lineTo(-56,-96); ctx.moveTo(16,-58); ctx.lineTo(56,-96); ctx.stroke();
+      circle(0,-52,11,def.accent); break; }
+    case "temple": case "forge": case "harbor": case "mill": case "dome": {
+      ctx.fillStyle=stone; rr(-62,-26,124,78,6); ctx.fill();
+      ctx.fillStyle=def.accent; ctx.beginPath();
+      ctx.moveTo(-74,-24); ctx.lineTo(0,-82); ctx.lineTo(74,-24); ctx.closePath(); ctx.fill();
+      ctx.fillStyle=dark; rr(-14,4,28,48,10); ctx.fill();
+      for(const ox of [-46,-24,24,46]){ ctx.fillStyle="#fff6e0"; ctx.fillRect(ox-6,-20,12,72); }
+      if(lm.kind==="mill"){ ctx.save(); ctx.translate(0,-72); ctx.rotate(t*0.7);
+        ctx.strokeStyle="#fff"; ctx.lineWidth=9;
+        for(let i=0;i<4;i++){ const a=i*Math.PI/2;
+          ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(a)*62,Math.sin(a)*62); ctx.stroke(); }
+        ctx.restore(); circle(0,-72,10,gold); }
+      if(lm.kind==="forge"){ circle(0,-92,17,"#ff7a3c"); circle(0,-92,9,"#ffd75e"); }
+      break; }
+    case "oasis": {
+      ctx.beginPath(); ctx.ellipse(0,16,86,40,0,0,6.283); ctx.fillStyle="#1e9fd9"; ctx.fill();
+      ctx.beginPath(); ctx.ellipse(-16,8,48,20,0,0,6.283); ctx.fillStyle="#7ef0ff"; ctx.fill();
+      for(const ox of [-70,66]){ ctx.save(); ctx.translate(ox,8); ctx.scale(1.5,1.5);
+        ctx.strokeStyle="#8a6238"; ctx.lineWidth=6; ctx.beginPath();
+        ctx.moveTo(0,12); ctx.quadraticCurveTo(6,-14,13,-30); ctx.stroke();
+        ctx.strokeStyle="#1f9d63"; ctx.lineWidth=5;
+        for(let i=0;i<6;i++){ const a=i/6*6.283; ctx.beginPath(); ctx.moveTo(13,-30);
+          ctx.lineTo(13+Math.cos(a)*36,-30+Math.sin(a)*18+6); ctx.stroke(); } ctx.restore(); }
+      break; }
+    default: { /* stones / crater / mesa */
+      ctx.fillStyle="#9a927f";
+      for(let i=0;i<5;i++){ const a=i/5*6.283, ox=Math.cos(a)*52, oy=Math.sin(a)*26+8;
+        ctx.save(); ctx.translate(ox,oy); ctx.rotate(Math.sin(i*7)*.14);
+        rr(-13,-58-((i*23)%30),26,72,7); ctx.fill(); ctx.restore(); }
+      circle(0,-16,15,def.accent); circle(0,-16,8,"#fff");
+      break; }
+  }
+  ctx.restore();
+  label(lm.x, lm.y - (lm.primary?196:168), (lm.primary?"★ ":"") + lm.name, lm.primary?21:17,
+        lm.primary?"#ffe9a8":"#ffffff");
+}
+function drawPerson(x,y,color,scale,face,bob){
+  ctx.save(); ctx.translate(x,y+Math.sin(bob)*2); ctx.scale(scale*face,scale);
+  ctx.fillStyle="rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(0,24,20,7,0,0,6.283); ctx.fill();
+  ctx.fillStyle=color; ctx.beginPath();
+  ctx.moveTo(0,-16); ctx.quadraticCurveTo(19,-4,15,24); ctx.lineTo(-15,24);
+  ctx.quadraticCurveTo(-19,-4,0,-16); ctx.fill();
+  circle(0,-24,12,"#ffd9b3");
+  ctx.fillStyle=color; ctx.beginPath(); ctx.arc(0,-27,13,Math.PI,0); ctx.fill();
+  circle(4,-24,2.2,"#222");
+  ctx.restore();
+}
+function drawVehicle(x,y,angle,occupied){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(angle);
+  ctx.fillStyle="rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(2,20,52,15,0,0,6.283); ctx.fill();
+  const hull=ctx.createLinearGradient(-52,0,58,0);
+  hull.addColorStop(0,"#5b21b6"); hull.addColorStop(.55,"#b026d3"); hull.addColorStop(1,"#ffb347");
+  ctx.fillStyle=hull; ctx.beginPath();
+  ctx.moveTo(62,0); ctx.quadraticCurveTo(30,-24,-26,-19); ctx.lineTo(-54,-30);
+  ctx.lineTo(-42,0); ctx.lineTo(-54,30); ctx.lineTo(-26,19);
+  ctx.quadraticCurveTo(30,24,62,0); ctx.fill();
+  ctx.strokeStyle="#ffe9a8"; ctx.lineWidth=3; ctx.stroke();
+  ctx.fillStyle="#1b1035"; ctx.beginPath(); ctx.ellipse(4,0,27,14,0,0,6.283); ctx.fill();
+  circle(-46,-24,7,"#7ef0ff"); circle(-46,24,7,"#7ef0ff"); circle(52,0,6,"#fff7cc");
+  ctx.restore();
+  if(!occupied) label(x,y-58,"⛵ SKY-SKIFF · E TO RIDE",16,"#ffd75e");
+}
+function drawEnemy(e){
+  const bob = Math.sin(elapsed*5+e.phase)*4, flash = e.hitT>0;
+  ctx.save(); ctx.translate(e.x,e.y+bob*0.4);
+  ctx.fillStyle="rgba(0,0,0,.3)"; ctx.beginPath();
+  ctx.ellipse(0,e.r*0.95,e.r*1.05,e.r*0.34,0,0,6.283); ctx.fill();
+  const body = flash ? "#ffffff" : e.color;
+  ctx.fillStyle=body; ctx.beginPath();
+  const spikes = e.boss?14:9;
+  for(let i=0;i<spikes*2;i++){ const a=i/(spikes*2)*6.283;
+    const rad = e.r*(i%2?0.82:1.14)*(1+Math.sin(elapsed*6+e.phase+i)*0.05);
+    const px=Math.cos(a)*rad, py=Math.sin(a)*rad*0.92;
+    i===0?ctx.moveTo(px,py):ctx.lineTo(px,py); }
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle="rgba(10,6,30,.55)"; ctx.lineWidth=e.boss?6:3; ctx.stroke();
+  const look = Math.atan2(S.player.y-e.y,S.player.x-e.x);
+  const ex=Math.cos(look)*e.r*0.22, ey=Math.sin(look)*e.r*0.18;
+  for(const s of [-1,1]){ circle(ex+s*e.r*0.34,ey-e.r*0.18,e.r*0.2,"#fff");
+    circle(ex+s*e.r*0.34+Math.cos(look)*3,ey-e.r*0.18+Math.sin(look)*3,e.r*0.1,"#160a2e"); }
+  ctx.strokeStyle="#160a2e"; ctx.lineWidth=e.boss?6:3.4; ctx.beginPath();
+  ctx.arc(ex,ey+e.r*0.3,e.r*0.34,0.25,Math.PI-0.25); ctx.stroke();
+  if(e.boss){ ctx.fillStyle="#ffd75e"; ctx.beginPath();
+    ctx.moveTo(-42,-58); ctx.lineTo(-26,-102); ctx.lineTo(-8,-66); ctx.lineTo(8,-108);
+    ctx.lineTo(26,-66); ctx.lineTo(44,-100); ctx.lineTo(46,-54); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+  if(e.hp < e.maxHp || e.boss){
+    const w=e.boss?190:64, x=e.x-w/2, y=e.y-e.r-(e.boss?128:34);
+    ctx.fillStyle="rgba(6,8,26,.78)"; rr(x-3,y-3,w+6,15,7); ctx.fill();
+    ctx.fillStyle=e.boss?"#e06bff":"#ff416c";
+    rr(x,y,w*clamp(e.hp/e.maxHp,0,1),9,5); ctx.fill();
+    if(e.boss) label(e.x,y-24,"☠ VOID TITAN ☠",24,"#ffb3ff");
+    else label(e.x,y-16,e.kind,13,"#ffd9e2","rgba(6,8,26,.55)");
+  }
+}
+function drawPlayer(){
+  const p=S.player;
+  if(p.riding){ drawVehicle(p.x,p.y,p.angle,true);
+    drawPerson(p.x,p.y-14,"#2563eb",1.05,p.face,elapsed*3); return; }
+  const bob = p.moving ? elapsed*11 : elapsed*2.4;
+  drawPerson(p.x,p.y,"#2563eb",1.18,p.face,bob);
+  /* scarf + sword */
+  ctx.save(); ctx.translate(p.x,p.y-8);
+  ctx.strokeStyle="#ff416c"; ctx.lineWidth=7; ctx.lineCap="round"; ctx.beginPath();
+  ctx.moveTo(0,0); ctx.quadraticCurveTo(-p.face*22,4+Math.sin(elapsed*7)*5,-p.face*38,14+Math.sin(elapsed*7+1)*7); ctx.stroke();
+  const sa = p.angle + (p.atkCd>0.14 ? -0.9 : 0.35);
+  ctx.strokeStyle="#e8f6ff"; ctx.lineWidth=6; ctx.beginPath();
+  ctx.moveTo(Math.cos(sa)*16,Math.sin(sa)*16+8);
+  ctx.lineTo(Math.cos(sa)*54,Math.sin(sa)*54+8); ctx.stroke();
+  ctx.strokeStyle="#ffd75e"; ctx.lineWidth=8; ctx.beginPath();
+  ctx.moveTo(Math.cos(sa)*10,Math.sin(sa)*10+8);
+  ctx.lineTo(Math.cos(sa)*20,Math.sin(sa)*20+8); ctx.stroke();
+  ctx.restore();
+  label(p.x,p.y-72,"YOU · LV "+p.level,15,"#9fd8ff","rgba(6,8,26,.55)");
+}
+
+function draw(){
+  const cam=camera(), p=S.player;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle="#070b1a"; ctx.fillRect(0,0,VW,VH);
+  ctx.setTransform(DPR*zoom,0,0,DPR*zoom, DPR*(VW/2-cam.x*zoom), DPR*(VH/2-cam.y*zoom));
+  const view={ x0:cam.x-VW/2/zoom-160, x1:cam.x+VW/2/zoom+160,
+               y0:cam.y-VH/2/zoom-160, y1:cam.y+VH/2/zoom+160 };
+  /* realms */
+  for(let r=0;r<3;r++) for(let c=0;c<3;c++){
+    const def=REGIONS[r*3+c], x=c*RW, y=r*RH;
+    if(x+RW<view.x0||x>view.x1||y+RH<view.y0||y>view.y1) continue;
+    const g=ctx.createLinearGradient(x,y,x+RW,y+RH);
+    g.addColorStop(0,def.ground); g.addColorStop(1,def.ground2);
+    ctx.fillStyle=g; ctx.fillRect(x,y,RW,RH);
+    ctx.strokeStyle="rgba(255,255,255,.07)"; ctx.lineWidth=2;
+    for(let gx=x;gx<=x+RW;gx+=300){ ctx.beginPath(); ctx.moveTo(gx,Math.max(y,view.y0)); ctx.lineTo(gx,Math.min(y+RH,view.y1)); ctx.stroke(); }
+    for(let gy=y;gy<=y+RH;gy+=300){ ctx.beginPath(); ctx.moveTo(Math.max(x,view.x0),gy); ctx.lineTo(Math.min(x+RW,view.x1),gy); ctx.stroke(); }
+    ctx.strokeStyle=def.accent; ctx.globalAlpha=.5; ctx.lineWidth=7; ctx.strokeRect(x+4,y+4,RW-8,RH-8); ctx.globalAlpha=1;
+    /* giant realm name watermark */
+    ctx.save(); ctx.translate(x+RW/2,y+RH-90); ctx.rotate(-0.03);
+    ctx.font="900 92px 'Segoe UI',sans-serif"; ctx.textAlign="center";
+    ctx.fillStyle="rgba(255,255,255,.16)"; ctx.fillText(def.name.toUpperCase(),0,0); ctx.restore();
+  }
+  /* rivers */
+  ctx.lineCap="round"; ctx.lineJoin="round";
+  for(const river of RIVERS){
+    for(const [w,col] of [[96,"rgba(214,190,140,.8)"],[74,"#1e7fd9"],[44,"#35b6e8"]]){
+      ctx.beginPath(); river.forEach((pt,i)=> i?ctx.lineTo(pt[0],pt[1]):ctx.moveTo(pt[0],pt[1]));
+      ctx.strokeStyle=col; ctx.lineWidth=w; ctx.globalAlpha=w===44?.75:1; ctx.stroke(); ctx.globalAlpha=1;
+    }
+  }
+  drawRoads(view);
+  /* golden quest route */
+  const target=questTarget(S.quest);
+  if(target){
+    ctx.save();
+    ctx.strokeStyle="rgba(255,180,40,.95)"; ctx.lineWidth=7; ctx.lineCap="round";
+    ctx.setLineDash([30,24]); ctx.lineDashOffset=-elapsed*90;
+    ctx.shadowColor="#ffb428"; ctx.shadowBlur=16;
+    ctx.beginPath(); ctx.moveTo(p.x,p.y);
+    const mx=(p.x+target.x)/2, my=(p.y+target.y)/2;
+    ctx.quadraticCurveTo(mx+(target.y-p.y)*0.06,my-(target.x-p.x)*0.06,target.x,target.y); ctx.stroke();
+    ctx.setLineDash([]); ctx.shadowBlur=0;
+    /* beacon */
+    const pulse=1+Math.sin(elapsed*4)*0.14;
+    ctx.strokeStyle="#ffd75e"; ctx.lineWidth=6;
+    ctx.beginPath(); ctx.ellipse(target.x,target.y+34,86*pulse,30*pulse,0,0,6.283); ctx.stroke();
+    const beam=ctx.createLinearGradient(0,target.y-560,0,target.y);
+    beam.addColorStop(0,"rgba(255,215,94,0)"); beam.addColorStop(1,"rgba(255,215,94,.5)");
+    ctx.fillStyle=beam; ctx.fillRect(target.x-17,target.y-560,34,560);
+    ctx.font="46px sans-serif"; ctx.textAlign="center";
+    ctx.fillText("⭐",target.x,target.y-248+Math.sin(elapsed*3)*12);
+    ctx.restore();
+  }
+  /* decor (culled) */
+  for(const d of world.decor)
+    if(d.x>view.x0&&d.x<view.x1&&d.y>view.y0&&d.y<view.y1) drawDecorItem(d);
+  /* shards */
+  for(const s of world.shards){
+    if(s.taken||s.x<view.x0||s.x>view.x1||s.y<view.y0||s.y>view.y1) continue;
+    const bobY=Math.sin(elapsed*3.4+s.phase)*7;
+    const glow=ctx.createRadialGradient(s.x,s.y+bobY,2,s.x,s.y+bobY,44);
+    glow.addColorStop(0,"rgba(126,240,255,.75)"); glow.addColorStop(1,"rgba(126,240,255,0)");
+    ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(s.x,s.y+bobY,44,0,6.283); ctx.fill();
+    ctx.save(); ctx.translate(s.x,s.y+bobY); ctx.rotate(Math.sin(elapsed*2+s.phase)*0.35);
+    ctx.fillStyle="#7ef0ff"; ctx.beginPath();
+    ctx.moveTo(0,-24); ctx.lineTo(14,0); ctx.lineTo(0,24); ctx.lineTo(-14,0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#fff"; ctx.beginPath();
+    ctx.moveTo(0,-13); ctx.lineTo(7,0); ctx.lineTo(0,13); ctx.lineTo(-7,0); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  /* landmarks, npcs, vehicle, foes, player — painter order by y */
+  for(const lm of LANDMARKS)
+    if(lm.x>view.x0-220&&lm.x<view.x1+220&&lm.y>view.y0-260&&lm.y<view.y1+220) drawStructure(lm);
+  const q=QUESTS[S.quest.index];
+  for(const n of NPCS){
+    if(n.x<view.x0||n.x>view.x1||n.y<view.y0||n.y>view.y1) continue;
+    drawPerson(n.x,n.y,n.color,1.12,1,elapsed*2+n.phase);
+    const isQuestNpc = q && q.type==="talk" && q.npc===n.name;
+    label(n.x,n.y-64,(isQuestNpc?"❗ ":"")+n.name,16,isQuestNpc?"#ffd75e":"#fff");
+  }
+  if(!p.riding && S.vehicle.x>view.x0&&S.vehicle.x<view.x1&&S.vehicle.y>view.y0&&S.vehicle.y<view.y1)
+    drawVehicle(S.vehicle.x,S.vehicle.y,S.vehicle.angle,false);
+  for(const e of world.enemies)
+    if(e.alive&&e.x>view.x0-80&&e.x<view.x1+80&&e.y>view.y0-80&&e.y<view.y1+80) drawEnemy(e);
+  if(world.boss.alive && world.boss.x>view.x0-260&&world.boss.x<view.x1+260&&
+     world.boss.y>view.y0-300&&world.boss.y<view.y1+260) drawEnemy(world.boss);
+  drawPlayer();
+  /* projectiles */
+  for(const pr of projectiles){
+    ctx.save(); ctx.translate(pr.x,pr.y); ctx.rotate(pr.a);
+    ctx.shadowColor="#7ef0ff"; ctx.shadowBlur=18;
+    ctx.fillStyle="#dff8ff"; ctx.beginPath();
+    ctx.moveTo(30,0); ctx.quadraticCurveTo(0,-13,-26,0); ctx.quadraticCurveTo(0,13,30,0); ctx.fill();
+    ctx.restore();
+  }
+  for(const pt of particles){
+    ctx.globalAlpha=1-pt.t/pt.life; circle(pt.x,pt.y,pt.r,pt.color); ctx.globalAlpha=1; }
+  ctx.textAlign="center";
+  for(const f of floaters){
+    ctx.globalAlpha=1-f.t/1.15; ctx.font="900 21px 'Segoe UI',sans-serif";
+    ctx.lineWidth=4; ctx.strokeStyle="rgba(6,8,26,.85)";
+    ctx.strokeText(f.text,f.x,f.y); ctx.fillStyle=f.color; ctx.fillText(f.text,f.x,f.y);
+    ctx.globalAlpha=1; }
+
+  /* ---- screen space: day/night, weather, overlays ---- */
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const hour=S.minutes/60;
+  const darkness = hour<5.5||hour>19.5 ? 0.44 : hour<7.5 ? 0.44*(7.5-hour)/2 :
+                   hour>17.5 ? 0.44*(hour-17.5)/2 : 0;
+  if(darkness>0.01){
+    ctx.fillStyle="rgba(8,10,44,"+darkness+")"; ctx.fillRect(0,0,VW,VH);
+    ctx.globalCompositeOperation="lighter";
+    const lamp=(x,y,r,a)=>{ const g=ctx.createRadialGradient(x,y,4,x,y,r);
+      g.addColorStop(0,"rgba(255,205,110,"+a+")"); g.addColorStop(1,"rgba(255,205,110,0)");
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,6.283); ctx.fill(); };
+    lamp(VW/2,VH/2,300,0.34);
+    for(const lm of LANDMARKS){
+      const sx=VW/2+(lm.x-cam.x)*zoom, sy=VH/2+(lm.y-cam.y)*zoom;
+      if(sx>-200&&sx<VW+200&&sy>-200&&sy<VH+200) lamp(sx,sy-90*zoom,190*zoom,0.3);
+    }
+    ctx.globalCompositeOperation="source-over";
+  }
+  if((hour>6.4&&hour<8.2)||(hour>17.4&&hour<19.2)){
+    ctx.fillStyle="rgba(255,130,50,.13)"; ctx.fillRect(0,0,VW,VH); }
+  drawWeather(regionAt(p.x,p.y).def.weather);
+  if(showMap) drawBigMap();
+  if(paused){
+    ctx.fillStyle="rgba(4,6,20,.62)"; ctx.fillRect(0,0,VW,VH);
+    ctx.fillStyle="#ffe9a8"; ctx.font="900 58px 'Segoe UI',sans-serif"; ctx.textAlign="center";
+    ctx.fillText("⏸ PAUSED",VW/2,VH/2-16);
+    ctx.fillStyle="#cfe6ff"; ctx.font="700 20px 'Segoe UI',sans-serif";
+    ctx.fillText("Press P to resume · WASD move · E talk/ride · M world map",VW/2,VH/2+30);
+  }
+  drawMinimap(target);
+}
+function drawWeather(kind){
+  if(kind==="clear") return;
+  const n = kind==="storm"?170:130;
+  ctx.save();
+  for(let i=0;i<n;i++){
+    const seed=i*127.1;
+    const speed = kind==="snow"?46:kind==="ash"?34:kind==="sand"?330:560;
+    let x=((seed*13.7 + elapsed*(kind==="sand"?speed:60))%(VW+120))-60;
+    let y=((seed*7.3 + elapsed*speed)%(VH+80))-40;
+    if(kind==="rain"||kind==="storm"){
+      ctx.strokeStyle="rgba(160,210,255,.55)"; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x-7,y+24); ctx.stroke();
+    } else if(kind==="snow"){
+      x+=Math.sin(elapsed*1.6+i)*26;
+      ctx.fillStyle="rgba(255,255,255,.9)"; ctx.beginPath();
+      ctx.arc(x,y,2+(i%3),0,6.283); ctx.fill();
+    } else if(kind==="sand"){
+      ctx.strokeStyle="rgba(255,205,120,.5)"; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+52,y+5); ctx.stroke();
+    } else if(kind==="ash"){
+      x+=Math.sin(elapsed+i)*18;
+      ctx.fillStyle="rgba(210,200,195,.75)"; ctx.beginPath();
+      ctx.arc(x,y,2.4,0,6.283); ctx.fill();
+    }
+  }
+  if(kind==="storm" && (elapsed%7)<0.09){ ctx.fillStyle="rgba(230,220,255,.28)"; ctx.fillRect(0,0,VW,VH); }
+  ctx.restore();
+}
+function drawMinimap(target){
+  const W=mini.width,H=mini.height,sx=W/WORLD.w,sy=H/WORLD.h;
+  mctx.clearRect(0,0,W,H);
+  for(let r=0;r<3;r++) for(let c=0;c<3;c++){
+    mctx.fillStyle=REGIONS[r*3+c].ground2;
+    mctx.fillRect(c*RW*sx,r*RH*sy,RW*sx,RH*sy); }
+  mctx.strokeStyle="rgba(255,255,255,.35)"; mctx.lineWidth=1;
+  for(let i=1;i<3;i++){ mctx.beginPath(); mctx.moveTo(i*RW*sx,0); mctx.lineTo(i*RW*sx,H); mctx.stroke();
+    mctx.beginPath(); mctx.moveTo(0,i*RH*sy); mctx.lineTo(W,i*RH*sy); mctx.stroke(); }
+  for(const lm of LANDMARKS){
+    mctx.fillStyle=lm.primary?"#ffd75e":"rgba(255,255,255,.85)";
+    mctx.beginPath(); mctx.arc(lm.x*sx,lm.y*sy,lm.primary?3.4:2,0,6.283); mctx.fill(); }
+  if(!S.player.riding){ mctx.fillStyle="#ff9f43";
+    mctx.fillRect(S.vehicle.x*sx-3,S.vehicle.y*sy-3,6,6); }
+  if(target){ const pulse=5+Math.sin(elapsed*5)*2;
+    mctx.strokeStyle="#ffd75e"; mctx.lineWidth=2.4;
+    mctx.beginPath(); mctx.arc(target.x*sx,target.y*sy,pulse+3,0,6.283); mctx.stroke();
+    mctx.font="13px sans-serif"; mctx.textAlign="center";
+    mctx.fillText("⭐",target.x*sx,target.y*sy+4);
+    mctx.strokeStyle="rgba(255,215,94,.85)"; mctx.setLineDash([4,4]); mctx.lineWidth=1.8;
+    mctx.beginPath(); mctx.moveTo(S.player.x*sx,S.player.y*sy);
+    mctx.lineTo(target.x*sx,target.y*sy); mctx.stroke(); mctx.setLineDash([]); }
+  /* player arrow */
+  mctx.save(); mctx.translate(S.player.x*sx,S.player.y*sy); mctx.rotate(S.player.angle);
+  mctx.fillStyle="#fff"; mctx.strokeStyle="#2563eb"; mctx.lineWidth=1.6;
+  mctx.beginPath(); mctx.moveTo(8,0); mctx.lineTo(-6,-5); mctx.lineTo(-3,0); mctx.lineTo(-6,5);
+  mctx.closePath(); mctx.fill(); mctx.stroke(); mctx.restore();
+}
+function drawBigMap(){
+  const mw=Math.min(VW*0.86,1060), mh=mw*WORLD.h/WORLD.w;
+  const ox=(VW-mw)/2, oy=(VH-mh)/2, sx=mw/WORLD.w, sy=mh/WORLD.h;
+  ctx.fillStyle="rgba(4,6,20,.78)"; ctx.fillRect(0,0,VW,VH);
+  ctx.fillStyle="#0b1029"; rr(ox-16,oy-58,mw+32,mh+92,18); ctx.fill();
+  ctx.strokeStyle="rgba(255,205,90,.8)"; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle="#ffe9a8"; ctx.font="900 30px 'Segoe UI',sans-serif"; ctx.textAlign="center";
+  ctx.fillText("🗺 THE NINE REALMS — 27 LANDMARKS · press M to close",VW/2,oy-20);
+  for(let r=0;r<3;r++) for(let c=0;c<3;c++){
+    const def=REGIONS[r*3+c];
+    ctx.fillStyle=def.ground2; ctx.fillRect(ox+c*RW*sx,oy+r*RH*sy,RW*sx,RH*sy);
+    ctx.fillStyle="rgba(255,255,255,.92)"; ctx.font="900 17px 'Segoe UI',sans-serif";
+    ctx.fillText(def.name.toUpperCase(),ox+(c+.5)*RW*sx,oy+r*RH*sy+26);
+    ctx.font="700 13px 'Segoe UI',sans-serif"; ctx.fillStyle="rgba(255,255,255,.75)";
+    ctx.fillText(def.cn,ox+(c+.5)*RW*sx,oy+r*RH*sy+46); }
+  const primaries=LANDMARKS.filter(l=>l.primary);
+  ctx.strokeStyle="rgba(255,244,214,.65)"; ctx.lineWidth=2.4;
+  for(const lm of LANDMARKS){ const a=lm.primary?primaries[4]:primaries[lm.region];
+    ctx.beginPath(); ctx.moveTo(ox+a.x*sx,oy+a.y*sy); ctx.lineTo(ox+lm.x*sx,oy+lm.y*sy); ctx.stroke(); }
+  for(const lm of LANDMARKS){
+    ctx.fillStyle=lm.primary?"#ffd75e":"#fff";
+    ctx.beginPath(); ctx.arc(ox+lm.x*sx,oy+lm.y*sy,lm.primary?5:3,0,6.283); ctx.fill();
+    if(lm.primary){ ctx.fillStyle="#fff"; ctx.font="800 12.5px 'Segoe UI',sans-serif";
+      ctx.fillText(lm.name,ox+lm.x*sx,oy+lm.y*sy+20); } }
+  const target=questTarget(S.quest);
+  if(target){ ctx.font="24px sans-serif";
+    ctx.fillText("⭐",ox+target.x*sx,oy+target.y*sy-12);
+    ctx.strokeStyle="#ffd75e"; ctx.lineWidth=3; ctx.setLineDash([8,7]);
+    ctx.beginPath(); ctx.moveTo(ox+S.player.x*sx,oy+S.player.y*sy);
+    ctx.lineTo(ox+target.x*sx,oy+target.y*sy); ctx.stroke(); ctx.setLineDash([]); }
+  ctx.save(); ctx.translate(ox+S.player.x*sx,oy+S.player.y*sy); ctx.rotate(S.player.angle);
+  ctx.fillStyle="#fff"; ctx.strokeStyle="#2563eb"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(13,0); ctx.lineTo(-9,-8); ctx.lineTo(-4,0); ctx.lineTo(-9,8);
+  ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+  ctx.fillStyle="#9fd8ff"; ctx.font="800 15px 'Segoe UI',sans-serif";
+  ctx.fillText("◆ Shards "+S.shardsGot+"/150   ⚔ Slain "+S.slain+"   ★ Quests "+S.quest.completed.length+"/13   ⛵ Sky-Skiff = orange square",
+               VW/2,oy+mh+26);
+}
+
+/* ================= MAIN LOOP / INIT ================= */
+refreshQuestHud();
+let lastTs=performance.now();
+function frame(ts){
+  const dt=Math.min(0.05,(ts-lastTs)/1000); lastTs=ts;
+  if(!paused) update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+setTimeout(()=>{ $("banner").style.opacity=0; }, 11000);
+if(hadSave) toast("WELCOME BACK, SHARD-BEARER","存档已读取 · FOLLOW THE GOLDEN ROUTE",3400);
+else toast("AETHERFALL","NINE REALMS · 苍穹坠落：九域 · TALK TO ELDER MIRA ❗",4200);
+</script>
+</body>
+</html>
